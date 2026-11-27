@@ -15,6 +15,11 @@ public class PlayerNameFormatterTests
     [InlineData("Bob Smith III", "Bob S.")]
     [InlineData("Ann O'Neil", "Ann O.")]
     [InlineData("Li Wei-Chen", "Li W.")]
+    [InlineData("Chris Caruso (Guest)", "Chris C.")]
+    [InlineData("Chris Caruso [Waitlist]", "Chris C.")]
+    [InlineData("Chris Caruso *", "Chris C.")]
+    [InlineData("Caruso, Chris", "Chris C.")]
+    [InlineData("Smith Jr., Bob", "Bob S.")]
     public void ShortensSingleName(string input, string expected)
         => Assert.Equal(new[] { expected }, PlayerNameFormatter.ShortenAll(new[] { input }));
 

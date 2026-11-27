@@ -45,7 +45,17 @@ public static class PlayerNameFormatter
 
     private static Parsed Parse(string name)
     {
+        // Booking-system tags like "(Guest)" or "[Waitlist]" aren't part of the name.
+        name = System.Text.RegularExpressions.Regex.Replace(name, @"\([^)]*\)|\[[^\]]*\]", " ");
+
+        // "Caruso, Chris" → "Chris Caruso".
+        var comma = name.IndexOf(',');
+        if (comma > 0 && comma < name.Length - 1)
+            name = name[(comma + 1)..] + " " + name[..comma];
+
         var tokens = name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ToList();
+        // Trailing markers such as "*" or "-" aren't a last name.
+        while (tokens.Count > 1 && !char.IsLetter(tokens[^1][0])) tokens.RemoveAt(tokens.Count - 1);
         if (tokens.Count > 2 && Suffixes.Contains(tokens[^1])) tokens.RemoveAt(tokens.Count - 1);
 
         var asIs = string.Join(" ", tokens);
