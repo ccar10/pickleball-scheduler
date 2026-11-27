@@ -25,9 +25,12 @@ else
         <label class="me-2 small align-middle" style="cursor: pointer; user-select: none;">
             <input type="checkbox" class="form-check-input me-1" @bind="trackScores" /> Track scores
         </label>
-        <label class="me-2 small align-middle" style="cursor: pointer; user-select: none;">
-            <input type="checkbox" class="form-check-input me-1" @bind="showByeColumn" /> Show Bye column
-        </label>
+        @if (AnyByes)
+        {
+            <label class="me-2 small align-middle" style="cursor: pointer; user-select: none;">
+                <input type="checkbox" class="form-check-input me-1" @bind="showByeColumn" /> Show Bye column
+            </label>
+        }
         @if (trackScores)
         {
             <button class="btn btn-outline-primary btn-sm me-2" @onclick="OnGenerateChampionshipClicked" disabled="@isGenerating">
@@ -130,7 +133,7 @@ else
                         {
                             <th>@courtName</th>
                         }
-                        @if (showByeColumn)
+                        @if (ByeColumnVisible)
                         {
                             <th>Bye</th>
                         }
@@ -170,7 +173,7 @@ else
                                     }
                                 </td>
                             }
-                            @if (showByeColumn)
+                            @if (ByeColumnVisible)
                             {
                                 <td class="bye-cell">
                                     @{ var byeList = round.Byes.ToList(); }
@@ -234,6 +237,9 @@ else
     private bool isGenerating;
     private bool trackScores;
     private bool showByeColumn = true;
+    // Column shows only when someone actually sits out; the toggle is hidden otherwise.
+    private bool AnyByes => evt?.HasAnyByes() == true;
+    private bool ByeColumnVisible => showByeColumn && AnyByes;
     private bool isRemoving;
     private bool showUnscoredWarning;
     private bool champNotEnoughPlayers;
