@@ -12,6 +12,9 @@ public class Event
     public List<EventPlayer> EventPlayers { get; set; } = new();
     public List<Round> Rounds { get; set; } = new();
 
+    /// <summary>True if anyone sits out in any round (drives the schedule's Bye column).</summary>
+    public bool HasAnyByes() => Rounds.Any(r => r.Byes.Count > 0);
+
     /// <summary>
     /// Returns the list of court names parsed from the semicolon-delimited CourtNames field.
     /// Falls back to "Court 1", "Court 2", etc. if empty.

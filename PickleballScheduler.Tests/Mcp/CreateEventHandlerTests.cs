@@ -108,6 +108,18 @@ public class CreateEventHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task Names_AreShortened()
+    {
+        var o = await Handle(Req(players: new[] { "Chris Caruso", "Chris Cole", "Ann Lee", "Ann Lee" }, courtCount: 1));
+
+        Assert.False(o.IsError, o.Message);
+        var evt = await Load(o.EventId!.Value);
+        Assert.Equal(
+            new[] { "Chris Ca.", "Chris Co.", "Ann L.", "Ann L. (2)" },
+            evt.EventPlayers.Select(ep => ep.Player).OrderBy(p => p.Id).Select(p => p.Name));
+    }
+
+    [Fact]
     public async Task BlankNamesRemoved_ThenValidated()
     {
         var o = await Handle(Req(players: new[] { "A", "", "  ", "B", "C" }, courtCount: 1));
