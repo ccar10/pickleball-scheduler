@@ -146,6 +146,9 @@ public class CreateEventHandlerTests : IDisposable
     [InlineData("2026-12-02")]
     [InlineData("2026-12-02T18:00:00")]
     [InlineData("December 2, 2026")]
+    [InlineData("2026-12-02T00:30:00Z")]
+    [InlineData("2026-12-02T21:00:00-08:00")]
+    [InlineData("2026-12-02T19:00:00-05:00")]
     public async Task DateFormats_Parse(string date)
     {
         var o = await Handle(Req(date: date, playerCount: 4, courtCount: 1));

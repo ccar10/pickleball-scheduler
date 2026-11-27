@@ -93,7 +93,10 @@ public class CreateEventHandler
     {
         date = default;
         if (string.IsNullOrWhiteSpace(text)) return false;
-        if (!DateTime.TryParse(text.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var parsed))
+        // DateTimeOffset keeps the calendar date as written ("...T19:00-05:00" stays on its own
+        // day); DateTime.TryParse would convert to server-local time and can shift the day.
+        if (!DateTimeOffset.TryParse(text.Trim(), CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out var parsed))
             return false;
         date = parsed.Date;
         return true;

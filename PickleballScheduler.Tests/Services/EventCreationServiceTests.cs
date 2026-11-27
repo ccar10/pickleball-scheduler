@@ -70,6 +70,28 @@ public class EventCreationServiceTests : IDisposable
         Assert.Equal(Key(expected.Rounds), Key(evt.Rounds));
     }
 
+    private sealed class ThrowingGenerator : ScheduleGenerator
+    {
+        public override ScheduleResult Generate(List<Player> players, int numberOfCourts, int numberOfRounds)
+            => throw new InvalidOperationException("boom");
+    }
+
+    [Fact]
+    public async Task CreateWithSchedule_GeneratorFails_LeavesNothingBehind()
+    {
+        using (var ctx = new AppDbContext(_options))
+        {
+            var svc = new EventCreationService(ctx, new ThrowingGenerator());
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                svc.CreateWithScheduleAsync("Mixer", DateTime.Today, Names(8), new[] { "A" }, 5, 1));
+        }
+
+        using var q = new AppDbContext(_options);
+        Assert.Empty(q.Events);
+        Assert.Empty(q.Players);
+        Assert.Empty(q.EventPlayers);
+    }
+
     [Fact]
     public async Task FindDuplicate_MatchesCaseInsensitiveNameSameDateSameOwner()
     {

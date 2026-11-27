@@ -24,6 +24,9 @@ public class EventCreationService
         string name, DateTime date, IReadOnlyList<string> playerNames,
         IReadOnlyList<string> courtNames, int rounds, int? userId)
     {
+        // All-or-nothing: a failure part way through must not leave an event without a
+        // schedule (a retry would then find it as a "duplicate" and return a broken link).
+        await using var tx = await _db.Database.BeginTransactionAsync();
         var events = new EventService(_db);
         var evt = await events.CreateAsync(name, date, courtNames.Count, string.Join(";", courtNames), userId);
 
@@ -36,6 +39,7 @@ public class EventCreationService
 
         var result = _generator.Generate(ShuffleByEvent(dbPlayers, evt.Id), courtNames.Count, rounds);
         await events.SaveScheduleAsync(evt.Id, result);
+        await tx.CommitAsync();
         return evt;
     }
 

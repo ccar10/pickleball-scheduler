@@ -46,7 +46,7 @@ public class ScheduleGenerator
         return result;
     }
 
-    public ScheduleResult Generate(List<Player> players, int numberOfCourts, int numberOfRounds)
+    public virtual ScheduleResult Generate(List<Player> players, int numberOfCourts, int numberOfRounds)
     {
         var matchesPerRound = Math.Min(numberOfCourts, players.Count / 4);
         var partnerCount = new Dictionary<string, int>();
