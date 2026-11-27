@@ -22,6 +22,7 @@ builder.Services.AddScoped<PlayerService>();
 builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<ScheduleGenerator>();
+builder.Services.AddScoped<EventCreationService>();
 
 var app = builder.Build();
 
