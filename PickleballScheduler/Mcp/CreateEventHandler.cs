@@ -50,7 +50,8 @@ public class CreateEventHandler
 
         List<string> players;
         if (request.Players is { Count: > 0 })
-            players = UniqueNames(request.Players.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()));
+            players = UniqueNames(PlayerNameFormatter.ShortenAll(
+                request.Players.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToList()));
         else if (request.PlayerCount is int pc)
             players = Enumerable.Range(1, Math.Max(0, pc)).Select(i => $"Player {i}").ToList();
         else
