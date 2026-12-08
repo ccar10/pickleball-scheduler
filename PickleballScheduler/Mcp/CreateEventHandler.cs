@@ -11,9 +11,19 @@ public record CreateEventRequest(
     IReadOnlyList<string>? Courts,
     int? CourtCount,
     int? Rounds,
-    string? Owner);
+    string? Owner,
+    bool Replace = false);
 
-public record CreateEventOutcome(bool IsError, string Message, int? EventId, bool AlreadyExisted)
+public record CreateEventOutcome(
+    bool IsError,
+    string Message,
+    int? EventId,
+    bool AlreadyExisted,
+    bool Replaced = false,
+    string? Url = null,
+    int Players = 0,
+    int Courts = 0,
+    int Rounds = 0)
 {
     public static CreateEventOutcome Error(string message) => new(true, message, null, false);
 }
@@ -32,11 +42,13 @@ public class CreateEventHandler
 
     private readonly EventCreationService _creation;
     private readonly UserService _users;
+    private readonly EventService _events;
 
-    public CreateEventHandler(EventCreationService creation, UserService users)
+    public CreateEventHandler(EventCreationService creation, UserService users, EventService events)
     {
         _creation = creation;
         _users = users;
+        _events = events;
     }
 
     public async Task<CreateEventOutcome> HandleAsync(CreateEventRequest request, string baseUrl)
@@ -79,15 +91,23 @@ public class CreateEventHandler
 
         var root = baseUrl.TrimEnd('/');
         var existing = await _creation.FindDuplicateAsync(name, date, owner.Id);
+        var replaced = false;
+        if (existing != null && request.Replace)
+        {
+            await _events.DeleteAsync(existing.Id);
+            existing = null;
+            replaced = true;
+        }
         if (existing != null)
             return new CreateEventOutcome(false,
                 $"\"{existing.Name}\" on {existing.Date:yyyy-MM-dd} already exists for {owner.Name}. Schedule: {root}/event/{existing.Id}/schedule",
-                existing.Id, true);
+                existing.Id, true, false, $"{root}/event/{existing.Id}/schedule");
 
         var evt = await _creation.CreateWithScheduleAsync(name, date, players, courts, rounds, owner.Id);
+        var url = $"{root}/event/{evt.Id}/schedule";
         return new CreateEventOutcome(false,
-            $"Created \"{evt.Name}\" on {evt.Date:yyyy-MM-dd}: {players.Count} players, {courts.Count} courts, {rounds} rounds. Schedule: {root}/event/{evt.Id}/schedule",
-            evt.Id, false);
+            $"Created \"{evt.Name}\" on {evt.Date:yyyy-MM-dd}: {players.Count} players, {courts.Count} courts, {rounds} rounds. Schedule: {url}",
+            evt.Id, false, replaced, url, players.Count, courts.Count, rounds);
     }
 
     private static bool TryParseDate(string? text, out DateTime date)

@@ -30,7 +30,7 @@ public class CreateEventHandlerTests : IDisposable
     private async Task<CreateEventOutcome> Handle(CreateEventRequest req, string baseUrl = Base)
     {
         using var ctx = new AppDbContext(_options);
-        var handler = new CreateEventHandler(new EventCreationService(ctx, new ScheduleGenerator()), new UserService(ctx));
+        var handler = new CreateEventHandler(new EventCreationService(ctx, new ScheduleGenerator()), new UserService(ctx), new EventService(ctx));
         return await handler.HandleAsync(req, baseUrl);
     }
 
@@ -50,10 +50,51 @@ public class CreateEventHandlerTests : IDisposable
         string? name = "Mixer", string? date = "2026-12-02",
         IReadOnlyList<string>? players = null, int? playerCount = null,
         IReadOnlyList<string>? courts = null, int? courtCount = null,
-        int? rounds = null, string? owner = null)
-        => new(name, date, players, playerCount, courts, courtCount, rounds, owner);
+        int? rounds = null, string? owner = null, bool replace = false)
+        => new(name, date, players, playerCount, courts, courtCount, rounds, owner, replace);
 
     private static readonly string[] Six = { "Ann", "Bo", "Cy", "Di", "Ed", "Flo" };
+
+    [Fact]
+    public async Task Replace_DeletesOldAndCreatesNew()
+    {
+        var first = await Handle(Req(players: Six, courts: new[] { "A" }, owner: "Paul"));
+        var second = await Handle(Req(players: Six, courts: new[] { "A" }, owner: "Paul", replace: true));
+
+        Assert.False(second.IsError, second.Message);
+        Assert.False(second.AlreadyExisted);
+        Assert.True(second.Replaced);
+        Assert.NotEqual(first.EventId, second.EventId);
+        Assert.Equal($"{Base}/event/{second.EventId}/schedule", second.Url);
+        Assert.Equal(6, second.Players);
+        Assert.Equal(1, second.Courts);
+        Assert.Equal(5, second.Rounds);
+        using var ctx = new AppDbContext(_options);
+        Assert.Null(await new EventService(ctx).GetByIdAsync(first.EventId!.Value));
+        Assert.Equal(1, EventCount());
+    }
+
+    [Fact]
+    public async Task Replace_WithNoExisting_CreatesAndIsNotReplaced()
+    {
+        var o = await Handle(Req(players: Six, courts: new[] { "A" }, replace: true));
+
+        Assert.False(o.IsError, o.Message);
+        Assert.False(o.Replaced);
+        Assert.False(o.AlreadyExisted);
+    }
+
+    [Fact]
+    public async Task NoReplace_ReturnsExisting()
+    {
+        var first = await Handle(Req(players: Six, courts: new[] { "A" }));
+        var second = await Handle(Req(players: Six, courts: new[] { "A" }));
+
+        Assert.True(second.AlreadyExisted);
+        Assert.False(second.Replaced);
+        Assert.Equal(first.EventId, second.EventId);
+        Assert.Equal(1, EventCount());
+    }
 
     [Fact]
     public async Task Names_CreateEvent_ReturnsLink()

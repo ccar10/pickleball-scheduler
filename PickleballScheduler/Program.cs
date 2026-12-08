@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PickleballScheduler.Api;
 using PickleballScheduler.Components;
 using PickleballScheduler.Data;
 using PickleballScheduler.Mcp;
@@ -58,6 +59,7 @@ app.UseStaticFiles();
 app.UseAntiforgery();
 
 app.MapMcp("/mcp/{key}");
+app.MapEventsApi();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
